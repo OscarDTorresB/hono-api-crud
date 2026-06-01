@@ -39,18 +39,18 @@ describe("POST /books", () => {
     const res = await fetch(BASE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Dune", author: "Frank Herbert", year: 1965 }),
+      body: JSON.stringify({ title: "Dune", author: "Frank Herbert", year: 1965, genre: "Science Fiction" }),
     });
     expect(res.status).toBe(201);
     const body = await json(res);
-    expect(body).toMatchObject({ id: 1, title: "Dune", author: "Frank Herbert", year: 1965 });
+    expect(body).toMatchObject({ id: 1, title: "Dune", author: "Frank Herbert", year: 1965, genre: "Science Fiction" });
   });
 
   it("ignores id supplied by client", async () => {
     const res = await fetch(BASE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: 999, title: "1984", author: "George Orwell", year: 1949 }),
+      body: JSON.stringify({ id: 999, title: "1984", author: "George Orwell", year: 1949, genre: "Dystopian" }),
     });
     expect(res.status).toBe(201);
     const body = await json(res);
@@ -62,7 +62,7 @@ describe("POST /books", () => {
     const res = await fetch(BASE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ author: "Someone", year: 2000 }),
+      body: JSON.stringify({ author: "Someone", year: 2000, genre: "Fiction" }),
     });
     expect(res.status).toBe(400);
   });
@@ -71,7 +71,7 @@ describe("POST /books", () => {
     const res = await fetch(BASE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "", author: "Someone", year: 2000 }),
+      body: JSON.stringify({ title: "", author: "Someone", year: 2000, genre: "Fiction" }),
     });
     expect(res.status).toBe(400);
   });
@@ -80,7 +80,7 @@ describe("POST /books", () => {
     const res = await fetch(BASE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Some Book", year: 2000 }),
+      body: JSON.stringify({ title: "Some Book", year: 2000, genre: "Fiction" }),
     });
     expect(res.status).toBe(400);
   });
@@ -89,7 +89,7 @@ describe("POST /books", () => {
     const res = await fetch(BASE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Some Book", author: "", year: 2000 }),
+      body: JSON.stringify({ title: "Some Book", author: "", year: 2000, genre: "Fiction" }),
     });
     expect(res.status).toBe(400);
   });
@@ -98,7 +98,7 @@ describe("POST /books", () => {
     const res = await fetch(BASE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Some Book", author: "Someone" }),
+      body: JSON.stringify({ title: "Some Book", author: "Someone", genre: "Fiction" }),
     });
     expect(res.status).toBe(400);
   });
@@ -107,7 +107,7 @@ describe("POST /books", () => {
     const res = await fetch(BASE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Some Book", author: "Someone", year: 2000.5 }),
+      body: JSON.stringify({ title: "Some Book", author: "Someone", year: 2000.5, genre: "Fiction" }),
     });
     expect(res.status).toBe(400);
   });
@@ -116,7 +116,25 @@ describe("POST /books", () => {
     const res = await fetch(BASE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Some Book", author: "Someone", year: "2000" }),
+      body: JSON.stringify({ title: "Some Book", author: "Someone", year: "2000", genre: "Fiction" }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("returns 400 when genre is missing", async () => {
+    const res = await fetch(BASE, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Some Book", author: "Someone", year: 2000 }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("returns 400 when genre is empty string", async () => {
+    const res = await fetch(BASE, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Some Book", author: "Someone", year: 2000, genre: "" }),
     });
     expect(res.status).toBe(400);
   });
@@ -138,6 +156,15 @@ describe("GET /books", () => {
     expect(Array.isArray(body)).toBe(true);
     expect(body.length).toBeGreaterThan(0);
     expect(body.every((b: { author: string }) => b.author === "Frank Herbert")).toBe(true);
+  });
+
+  it("filters by author case-insensitively", async () => {
+    const res = await fetch(`${BASE}?author=frank+herbert`);
+    expect(res.status).toBe(200);
+    const body = await json(res);
+    expect(Array.isArray(body)).toBe(true);
+    expect(body.length).toBeGreaterThan(0);
+    expect(body.every((b: { author: string }) => b.author.toLowerCase() === "frank herbert")).toBe(true);
   });
 
   it("returns empty array when author param matches nothing", async () => {
@@ -168,18 +195,18 @@ describe("PUT /books/:id", () => {
     const res = await fetch(`${BASE}/1`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Dune Messiah", author: "Frank Herbert", year: 1969 }),
+      body: JSON.stringify({ title: "Dune Messiah", author: "Frank Herbert", year: 1969, genre: "Science Fiction" }),
     });
     expect(res.status).toBe(200);
     const body = await json(res);
-    expect(body).toMatchObject({ id: 1, title: "Dune Messiah", author: "Frank Herbert", year: 1969 });
+    expect(body).toMatchObject({ id: 1, title: "Dune Messiah", author: "Frank Herbert", year: 1969, genre: "Science Fiction" });
   });
 
   it("returns 404 for a non-existent id", async () => {
     const res = await fetch(`${BASE}/9999`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "X", author: "Y", year: 2000 }),
+      body: JSON.stringify({ title: "X", author: "Y", year: 2000, genre: "Fiction" }),
     });
     expect(res.status).toBe(404);
   });
@@ -188,7 +215,7 @@ describe("PUT /books/:id", () => {
     const res = await fetch(`${BASE}/1`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "", author: "Frank Herbert", year: 1969 }),
+      body: JSON.stringify({ title: "", author: "Frank Herbert", year: 1969, genre: "Science Fiction" }),
     });
     expect(res.status).toBe(400);
   });

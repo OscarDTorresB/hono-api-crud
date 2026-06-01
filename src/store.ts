@@ -6,6 +6,7 @@ export interface Book {
   title: string;
   author: string;
   year: number;
+  genre: string;
 }
 
 interface Store {
@@ -21,6 +22,11 @@ export function loadStore(): void {
   if (existsSync(DATA_FILE)) {
     const raw = readFileSync(DATA_FILE, "utf-8");
     store = JSON.parse(raw) as Store;
+    for (const book of store.books) {
+      if (typeof book.genre !== "string" || book.genre === "") {
+        book.genre = "Unknown";
+      }
+    }
   } else {
     saveStore();
   }
@@ -38,8 +44,8 @@ export function getBookById(id: number): Book | undefined {
   return store.books.find((b) => b.id === id);
 }
 
-export function createBook(title: string, author: string, year: number): Book {
-  const book: Book = { id: store.nextId++, title, author, year };
+export function createBook(title: string, author: string, year: number, genre: string): Book {
+  const book: Book = { id: store.nextId++, title, author, year, genre };
   store.books.push(book);
   saveStore();
   return book;
@@ -49,13 +55,15 @@ export function updateBook(
   id: number,
   title: string,
   author: string,
-  year: number
+  year: number,
+  genre: string
 ): Book | undefined {
   const book = store.books.find((b) => b.id === id);
   if (!book) return undefined;
   book.title = title;
   book.author = author;
   book.year = year;
+  book.genre = genre;
   saveStore();
   return book;
 }
