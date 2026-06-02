@@ -221,6 +221,55 @@ describe("PUT /books/:id", () => {
   });
 });
 
+describe("PATCH /books/:id", () => {
+  it("partially updates a single field and returns 200 with the updated book", async () => {
+    const res = await fetch(`${BASE}/1`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Dune Updated" }),
+    });
+    expect(res.status).toBe(200);
+    const body = await json(res);
+    expect(body.id).toBe(1);
+    expect(body.title).toBe("Dune Updated");
+    expect(body.author).toBe("Frank Herbert");
+  });
+
+  it("partially updates multiple fields and returns 200 with the updated book", async () => {
+    const res = await fetch(`${BASE}/1`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ year: 1970, genre: "Space Opera" }),
+    });
+    expect(res.status).toBe(200);
+    const body = await json(res);
+    expect(body.year).toBe(1970);
+    expect(body.genre).toBe("Space Opera");
+    expect(body.title).toBe("Dune Updated");
+  });
+
+  it("returns 400 when a provided field is invalid", async () => {
+    const res = await fetch(`${BASE}/1`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "" }),
+    });
+    expect(res.status).toBe(400);
+    const verify = await fetch(`${BASE}/1`);
+    const body = await json(verify);
+    expect(body.title).toBe("Dune Updated");
+  });
+
+  it("returns 404 for a non-existent id", async () => {
+    const res = await fetch(`${BASE}/9999`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Ghost" }),
+    });
+    expect(res.status).toBe(404);
+  });
+});
+
 describe("DELETE /books/:id", () => {
   it("deletes the book and returns 204", async () => {
     const res = await fetch(`${BASE}/2`, { method: "DELETE" });

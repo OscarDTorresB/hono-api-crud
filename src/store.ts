@@ -68,6 +68,20 @@ export function updateBook(
   return book;
 }
 
+export function patchBook(
+  id: number,
+  fields: Partial<Pick<Book, "title" | "author" | "year" | "genre">>
+): Book | undefined {
+  const book = store.books.find((b) => b.id === id);
+  if (!book) return undefined;
+  if (fields.title !== undefined) book.title = fields.title;
+  if (fields.author !== undefined) book.author = fields.author;
+  if (fields.year !== undefined) book.year = fields.year;
+  if (fields.genre !== undefined) book.genre = fields.genre;
+  saveStore();
+  return book;
+}
+
 export function deleteBook(id: number): boolean {
   const index = store.books.findIndex((b) => b.id === id);
   if (index === -1) return false;

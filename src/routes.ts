@@ -4,6 +4,7 @@ import {
   getBookById,
   createBook,
   updateBook,
+  patchBook,
   deleteBook,
 } from "./store.js";
 
@@ -52,6 +53,33 @@ books.put("/:id", async (c) => {
   const body = await c.req.json().catch(() => null);
   if (!isValidBody(body)) return c.json({ error: "Invalid body" }, 400);
   const book = updateBook(id, body.title, body.author, body.year, body.genre);
+  if (!book) return c.json({ error: "Not found" }, 404);
+  return c.json(book);
+});
+
+books.patch("/:id", async (c) => {
+  const id = Number(c.req.param("id"));
+  const body = await c.req.json().catch(() => null);
+  if (typeof body !== "object" || body === null) return c.json({ error: "Invalid body" }, 400);
+  const b = body as Record<string, unknown>;
+  const fields: Partial<{ title: string; author: string; year: number; genre: string }> = {};
+  if ("title" in b) {
+    if (typeof b.title !== "string" || b.title.trim() === "") return c.json({ error: "Invalid body" }, 400);
+    fields.title = b.title as string;
+  }
+  if ("author" in b) {
+    if (typeof b.author !== "string" || b.author.trim() === "") return c.json({ error: "Invalid body" }, 400);
+    fields.author = b.author as string;
+  }
+  if ("year" in b) {
+    if (typeof b.year !== "number" || !Number.isInteger(b.year)) return c.json({ error: "Invalid body" }, 400);
+    fields.year = b.year as number;
+  }
+  if ("genre" in b) {
+    if (typeof b.genre !== "string" || b.genre.trim() === "") return c.json({ error: "Invalid body" }, 400);
+    fields.genre = b.genre as string;
+  }
+  const book = patchBook(id, fields);
   if (!book) return c.json({ error: "Not found" }, 404);
   return c.json(book);
 });
